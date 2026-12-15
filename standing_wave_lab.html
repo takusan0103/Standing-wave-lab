@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정상파 온라인 실험실</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#172033;background:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;padding:18px}.app{max-width:1100px;margin:auto}
+header{margin:0 0 16px}h1{font-size:clamp(24px,4vw,34px);margin:0 0 5px}header p{margin:0;color:#58667d;line-height:1.5}
+.tabs{display:flex;gap:8px;margin:16px 0}.tab{border:1px solid #d5deeb;background:#fff;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer}.tab.active{background:#245bc4;color:#fff;border-color:#245bc4}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:14px}
+.panel{background:#fff;border:1px solid #e0e7f0;border-radius:16px;padding:16px;box-shadow:0 4px 16px #1d35570a}
+h2{font-size:18px;margin:0 0 12px}.canvasbox{background:#0d1728;border-radius:12px;padding:8px}canvas{width:100%;height:300px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#58667d;margin-top:9px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.controls{display:grid;gap:15px}.control label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:650}.control input{width:100%;accent-color:#3267cf;margin-top:7px}
+select,button{font:inherit;border:1px solid #d5deeb;border-radius:10px;padding:9px 12px;background:white;color:#172033}button{cursor:pointer;font-weight:650}.primary{background:#245bc4;color:white;border-color:#245bc4}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.actions label{font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:14px}.metric{background:#f2f5fa;border-radius:10px;padding:10px}.metric small{display:block;color:#66738a;font-size:12px}.metric strong{font-size:20px}
+.formula{background:#f7f9fc;border-radius:10px;padding:11px;margin-top:12px;font-size:14px;line-height:1.8}.note{font-size:12px;color:#66738a;line-height:1.5;margin:9px 0 0}
+.hidden{display:none}.explain{background:#f7f9fc;border-radius:10px;padding:12px;font-size:13px;line-height:1.65;margin-top:12px}
+@media(max-width:760px){body{padding:12px}.layout{grid-template-columns:1fr}.panel{padding:13px}canvas{height:260px}.tabs{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>정상파 온라인 실험실</h1>
+ <p>현악기와 관악기에서 정상파가 어떻게 만들어지는지 조건을 바꾸며 관찰해 보세요.</p>
+</header>
+<div id="runtimeNotice" style="display:none;background:#fff2df;color:#754400;border:1px solid #f0cf9b;border-radius:10px;padding:10px;margin:10px 0;font-size:13px">실험 화면을 초기화하지 못했습니다. Safari에서 파일을 다시 열거나 페이지를 새로고침해 주세요.</div>
+<nav class="tabs" aria-label="실험 종류">
+ <button class="tab active" id="stringTab">현악기 · 팽팽한 줄</button>
+ <button class="tab" id="pipeTab">관악기 · 공기 기둥</button>
+</nav>
+<section id="stringView">
+ <div class="layout">
+  <div class="panel">
+   <h2>현에 형성되는 정상파</h2>
+   <div class="canvasbox"><canvas id="stringCanvas" width="900" height="360"></canvas></div>
+   <div class="legend"><span><i class="dot" style="background:#49a5ff"></i>정상파</span><span><i class="dot" style="background:#ffca62"></i>마디</span><span><i class="dot" style="background:#ff7b85"></i>배</span></div>
+   <div class="actions"><button class="primary" id="stringPlay">일시정지</button><button id="stringReset">초기화</button><label><input type="checkbox" id="stringMarks" checked> 마디·배 표시</label></div>
+   <p class="note">양 끝이 고정된 줄을 가정합니다. 파란 곡선은 정상파의 순간적인 모양이며, 점선은 평형 위치입니다.</p>
+  </div>
+  <div class="panel">
+   <h2>실험 조건</h2>
+   <div class="controls">
+    <div class="control"><label>현의 길이 L <output id="sLO">1.00 m</output></label><input id="sL" type="range" min=".4" max="2" step=".05" value="1"></div>
+    <div class="control"><label>장력 T <output id="sTO">100 N</output></label><input id="sT" type="range" min="10" max="250" step="5" value="100"></div>
+    <div class="control"><label>선밀도 μ <output id="sMO">0.010 kg/m</output></label><input id="sM" type="range" min=".002" max=".04" step=".001" value=".01"></div>
+    <div class="control"><label>진동 모드</label><select id="sN"><option value="1">1차 모드</option><option value="2">2차 모드</option><option value="3">3차 모드</option><option value="4">4차 모드</option></select></div>
+   </div>
+   <div class="metrics">
+    <div class="metric"><small>파동 속력 v</small><strong id="sSpeed">100.0 m/s</strong></div>
+    <div class="metric"><small>파장 λ</small><strong id="sLambda">2.00 m</strong></div>
+    <div class="metric"><small>진동수 f</small><strong id="sFreq">50.0 Hz</strong></div>
+    <div class="metric"><small>마디 / 배</small><strong id="sNodes">2 / 1</strong></div>
+   </div>
+   <div class="formula"><b>현의 정상파</b><br>v = √(T / μ)<br>λₙ = 2L / n<br>fₙ = nv / (2L)</div>
+   <p class="note">현의 길이가 짧아지거나 장력이 커지면 일반적으로 진동수가 높아집니다.</p>
+  </div>
+ </div>
+</section>
+<section id="pipeView" class="hidden">
+ <div class="layout">
+  <div class="panel">
+   <h2>관 내부 공기 기둥의 정상파</h2>
+   <div class="canvasbox"><canvas id="pipeCanvas" width="900" height="360"></canvas></div>
+   <div class="legend"><span><i class="dot" style="background:#49a5ff"></i>공기 변위 정상파</span><span><i class="dot" style="background:#ffca62"></i>변위 마디</span><span><i class="dot" style="background:#ff7b85"></i>변위 배</span></div>
+   <div class="actions"><button class="primary" id="pipePlay">일시정지</button><button id="pipeReset">초기화</button><label><input type="checkbox" id="pipeMarks" checked> 마디·배 표시</label></div>
+   <p class="note">그림은 관 안 공기의 변위 정상파를 나타냅니다. 열린 끝은 변위 배, 닫힌 끝은 변위 마디가 됩니다.</p>
+  </div>
+  <div class="panel">
+   <h2>관의 조건</h2>
+   <div class="controls">
+    <div class="control"><label>관의 길이 L <output id="pLO">0.80 m</output></label><input id="pL" type="range" min=".3" max="1.5" step=".05" value=".8"></div>
+    <div class="control"><label>음속 v <output id="pVO">343 m/s</output></label><input id="pV" type="range" min="300" max="360" step="1" value="343"></div>
+    <div class="control"><label>관의 형태</label><select id="pType"><option value="open">양쪽 열린 관 (플루트 등 단순화)</option><option value="closed">한쪽 닫힌 관 (클라리넷 등 단순화)</option></select></div>
+    <div class="control"><label>공명 모드</label><select id="pN"><option value="1">기본 진동</option><option value="2">다음 허용 모드</option><option value="3">그다음 허용 모드</option><option value="4">네 번째 허용 모드</option></select></div>
+   </div>
+   <div class="metrics">
+    <div class="metric"><small>파장 λ</small><strong id="pLambda">1.60 m</strong></div>
+    <div class="metric"><small>진동수 f</small><strong id="pFreq">214.4 Hz</strong></div>
+    <div class="metric"><small>변위 마디</small><strong id="pNodes">0</strong></div>
+    <div class="metric"><small>변위 배</small><strong id="pAntinodes">2</strong></div>
+   </div>
+   <div class="formula"><b>양쪽 열린 관</b><br>λₙ = 2L / n,　fₙ = nv / (2L)<br><b>한쪽 닫힌 관</b><br>λₙ = 4L / (2n − 1),　fₙ = (2n − 1)v / (4L)</div>
+   <div class="explain" id="pipeExplain">양쪽 열린 관은 양 끝이 공기 변위 배가 되는 정상파를 만듭니다.</div>
+   <p class="note">실제 악기는 구멍, 마우스피스, 관의 모양과 끝 보정 등으로 이상적인 관과 차이가 있습니다. 여기서는 기본적인 열린 관·닫힌 관 모델을 관찰합니다.</p>
+  </div>
+ </div>
+</section>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+try {
+ if (!window.requestAnimationFrame || !document.getElementById('stringCanvas')?.getContext) {
+   throw new Error('Canvas or animation API unavailable');
+ }
+
+const $=id=>document.getElementById(id);
+let stringPhase=0,pipePhase=0,last=0,stringRun=true,pipeRun=true,active='string';
+function fmt(x,d=1){return Number(x).toFixed(d)}
+function drawString(){
+ const L=+$('sL').value,T=+$('sT').value,mu=+$('sM').value,n=+$('sN').value,v=Math.sqrt(T/mu),lambda=2*L/n,f=n*v/(2*L);
+ $('sLO').textContent=fmt(L,2)+' m';$('sTO').textContent=fmt(T,0)+' N';$('sMO').textContent=fmt(mu,3)+' kg/m';
+ $('sSpeed').textContent=fmt(v)+' m/s';$('sLambda').textContent=fmt(lambda,2)+' m';$('sFreq').textContent=fmt(f)+' Hz';$('sNodes').textContent=(n+1)+' / '+n;
+ const c=$('stringCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height,left=55,right=w-30,mid=h/2,amp=105;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0d1728';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#52627a';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(left,mid);ctx.lineTo(right,mid);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#d7e2f3';ctx.font='18px sans-serif';ctx.fillText('고정',10,mid+6);ctx.fillText('고정',w-45,mid+6);
+ ctx.strokeStyle='#34445e';ctx.lineWidth=1;
+ for(let sign of [-1,1]){ctx.beginPath();for(let i=0;i<=300;i++){let u=i/300,x=left+(right-left)*u,y=sign*amp*Math.sin(n*Math.PI*u);if(!i)ctx.moveTo(x,mid-y);else ctx.lineTo(x,mid-y)}ctx.stroke()}
+ ctx.strokeStyle='#49a5ff';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=600;i++){let u=i/600,x=left+(right-left)*u,y=amp*Math.sin(n*Math.PI*u)*Math.cos(stringPhase);if(!i)ctx.moveTo(x,mid-y);else ctx.lineTo(x,mid-y)}ctx.stroke();
+ if($('stringMarks').checked){for(let j=0;j<=n;j++){let x=left+(right-left)*j/n;ctx.fillStyle='#ffca62';ctx.beginPath();ctx.arc(x,mid,6,0,7);ctx.fill()}for(let j=0;j<n;j++){let u=(j+.5)/n,x=left+(right-left)*u,y=amp*Math.sin(n*Math.PI*u)*Math.cos(stringPhase);ctx.fillStyle='#ff7b85';ctx.beginPath();ctx.arc(x,mid-y,6,0,7);ctx.fill()}}
+}
+function drawPipe(){
+ const L=+$('pL').value,v=+$('pV').value,n=+$('pN').value,type=$('pType').value,closed=type==='closed';
+ const harmonic=closed?2*n-1:n,lambda=closed?4*L/harmonic:2*L/harmonic,f=v/lambda;
+ $('pLO').textContent=fmt(L,2)+' m';$('pVO').textContent=fmt(v,0)+' m/s';$('pLambda').textContent=fmt(lambda,2)+' m';$('pFreq').textContent=fmt(f,1)+' Hz';
+ const nodes=closed?Math.floor((harmonic+1)/2):Math.max(0,harmonic-1),antinodes=closed?Math.ceil((harmonic+1)/2):harmonic+1;
+ $('pNodes').textContent=nodes;$('pAntinodes').textContent=antinodes;
+ $('pipeExplain').textContent=closed?'닫힌 끝에서는 공기의 변위가 0인 마디가, 열린 끝에서는 공기의 변위가 최대인 배가 형성됩니다. 따라서 홀수 번째 조화 성분만 나타납니다.':'양쪽 열린 관은 양 끝 모두 공기 변위 배가 됩니다. 기본 진동과 정수배 진동수가 허용됩니다.';
+ const c=$('pipeCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height,x0=100,x1=w-80,cy=h/2,amp=95;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0d1728';ctx.fillRect(0,0,w,h);
+ // pipe outline; left end closed only for closed pipe
+ ctx.strokeStyle='#c5d2e5';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x0,cy-48);ctx.lineTo(x1,cy-48);ctx.moveTo(x0,cy+48);ctx.lineTo(x1,cy+48);if(closed){ctx.moveTo(x0,cy-48);ctx.lineTo(x0,cy+48)}ctx.stroke();
+ ctx.fillStyle='#d7e2f3';ctx.font='16px sans-serif';ctx.fillText(closed?'닫힌 끝':'열린 끝',x0-48,cy+78);ctx.fillText('열린 끝',x1-35,cy+78);
+ // normalized displacement mode: cos for open-open, sin for closed-open
+ ctx.strokeStyle='#49a5ff';ctx.lineWidth=4;ctx.beginPath();
+ for(let i=0;i<=600;i++){let u=i/600,x=x0+(x1-x0)*u,shape=closed?Math.sin(harmonic*Math.PI*u/2):Math.cos(harmonic*Math.PI*u),y=amp*shape*Math.cos(pipePhase);if(!i)ctx.moveTo(x,cy-y);else ctx.lineTo(x,cy-y)}ctx.stroke();
+ if($('pipeMarks').checked){
+  let positions=[];
+  if(closed){for(let k=0;k<=harmonic;k++)positions.push({u:k/harmonic,type:k%2===0?'node':'anti'})}
+  else{for(let k=0;k<=harmonic;k++)positions.push({u:k/harmonic,type:k%2===0?'anti':'node'})}
+  positions.forEach(o=>{let x=x0+(x1-x0)*o.u,y=cy-amp*(closed?Math.sin(harmonic*Math.PI*o.u/2):Math.cos(harmonic*Math.PI*o.u))*Math.cos(pipePhase);ctx.fillStyle=o.type==='node'?'#ffca62':'#ff7b85';ctx.beginPath();ctx.arc(x,o.type==='node'?cy:y,6,0,7);ctx.fill()});
+ }
+}
+function frame(t){let dt=last?(t-last)/1000:0;last=t;if(stringRun)stringPhase+=dt*2*Math.PI*.8;if(pipeRun)pipePhase+=dt*2*Math.PI*.8;drawString();drawPipe();requestAnimationFrame(frame)}
+['sL','sT','sM','sN','stringMarks'].forEach(id=>$(id).addEventListener('input',drawString));
+['pL','pV','pN','pType','pipeMarks'].forEach(id=>$(id).addEventListener('input',drawPipe));
+$('stringPlay').onclick=()=>{stringRun=!stringRun;$('stringPlay').textContent=stringRun?'일시정지':'재생'};
+$('pipePlay').onclick=()=>{pipeRun=!pipeRun;$('pipePlay').textContent=pipeRun?'일시정지':'재생'};
+$('stringReset').onclick=()=>{$('sL').value=1;$('sT').value=100;$('sM').value=.01;$('sN').value=1;stringPhase=0;drawString()};
+$('pipeReset').onclick=()=>{$('pL').value=.8;$('pV').value=343;$('pType').value='open';$('pN').value=1;pipePhase=0;drawPipe()};
+$('stringTab').onclick=()=>{active='string';$('stringView').classList.remove('hidden');$('pipeView').classList.add('hidden');$('stringTab').classList.add('active');$('pipeTab').classList.remove('active')};
+$('pipeTab').onclick=()=>{active='pipe';$('pipeView').classList.remove('hidden');$('stringView').classList.add('hidden');$('pipeTab').classList.add('active');$('stringTab').classList.remove('active')};
+requestAnimationFrame(frame);
+} catch (err) {
+ const notice = document.getElementById('runtimeNotice');
+ if (notice) notice.style.display = 'block';
+ console.error('Standing wave lab initialization failed:', err);
+ }
+});
+</script>
+</body>
+</html>
